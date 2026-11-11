@@ -127,8 +127,7 @@ def refresh(
         timeline = build_latest_timeline(last_dt_str, station)
 
     logger.info(
-        f"Refreshing CDMO {name} data for {station.id} "
-        + f"{timeline.start_dt.strftime('%Y-%m-%d %H:%M')} - {timeline.end_dt.strftime('%Y-%m-%d %H:%M:00')}"
+        f"Refreshing CDMO {name} data for {station.id}, {timeline.start_dt} - {timeline.end_dt}"
     )
 
     savePath = None
