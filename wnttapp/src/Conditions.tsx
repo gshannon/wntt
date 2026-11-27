@@ -51,7 +51,7 @@ export default function Conditions({
     }
 
     const now = format_dt(new Date())
-    const inches = data.next_tide_surge ? data.next_tide_surge * 12 : null
+    const inches = data.next_tide_surge != null ? data.next_tide_surge * 12 : null
     const wind_dir_str = degreesToDir(data.wind_dir_deg ?? 0)
 
     return (
@@ -85,9 +85,9 @@ export default function Conditions({
                 Storm Surge<sup>*</sup>
             </div>
             <div className='cond-data'>
-                {data.next_tide_surge ?
-                    `${data.next_tide_surge} ft (${roundTo(inches ?? 0, 1)} in)`
-                :   noData}
+                {data.next_tide_surge == null ?
+                    noData
+                :   `${data.next_tide_surge} ft (${roundTo(inches ?? 0, 1)} in)`}
             </div>
             <div className='cond-time'>{data.surge_time ? format_dt(data.surge_time) : noData}</div>
 
