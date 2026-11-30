@@ -28,7 +28,14 @@ export default function useStations() {
                     { signal },
                 )
                 .then((res) => {
-                    const asArray = Object.entries(res.data.stations).map(([id, stn]) => [
+                    // The API always sends a stations object on success. If the body is anything else
+                    // (proxy/extension rewrite, stale cache, etc.), fail with a message that shows what arrived.
+                    const stations = res.data?.stations
+                    if (typeof stations !== 'object' || stations === null) {
+                        const snippet = JSON.stringify(res.data)?.slice(0, 300)
+                        throw new Error(`Unexpected /api/stations/ response body: ${snippet}`)
+                    }
+                    const asArray = Object.entries(stations).map(([id, stn]) => [
                         id,
                         Station.fromJson(id, stn),
                     ])
