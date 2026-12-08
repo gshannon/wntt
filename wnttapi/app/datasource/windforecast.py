@@ -93,15 +93,16 @@ def get_wind_forecast(
         return data
 
     # Not in cache yet, so go to the source.
+    stats.misses += 1
+    logger.debug(
+        f"Cache MISS for {cache_key} (hits={stats.hits},misses={stats.misses})"
+    )
+    raw_forecast = pull_data(station, hilo_mode)
+    if raw_forecast is None:
+        # pull_data's own request_logger wrapper already logged and captured this to Sentry.
+        return {}
+
     try:
-        stats.misses += 1
-        logger.debug(
-            f"Cache MISS for {cache_key} (hits={stats.hits},misses={stats.misses})"
-        )
-        raw_forecast = pull_data(station, hilo_mode)
-        if raw_forecast is None:
-            # pull_data's own request_logger wrapper already logged and captured this to Sentry.
-            return {}
         data = pred_json_to_dict(raw_forecast, timeline.time_zone)
         if len(data) > 0:
             cache.set(cache_key, data, timeout=_cache_timeout_seconds)
