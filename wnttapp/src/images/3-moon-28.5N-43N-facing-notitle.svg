@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="340" height="170" viewBox="0 36 340 170" role="img">
+  <title>3. Moon at 28.5°N, 43°N facing Moon</title>
+  <ellipse cx="140" cy="140" rx="78" ry="56" fill="#E1F5EE" stroke="#0F6E56" stroke-width="0.75" stroke-dasharray="4 3" transform="rotate(-28.5 140 140)"/>
+  <circle cx="140" cy="140" r="60" fill="#E6F1FB" stroke="#185FA5" stroke-width="0.75"/>
+  <line x1="68" y1="140" x2="212" y2="140" stroke="#5F5E5A" stroke-width="1"/>
+  <line x1="210.3" y1="101.8" x2="278.9" y2="64.6" stroke="#5F5E5A" stroke-width="0.75" stroke-dasharray="3 3"/>
+  <circle cx="289.4" cy="58.9" r="12" fill="#F1EFE8" stroke="#5F5E5A" stroke-width="0.75"/>
+  <circle cx="183.9" cy="99.1" r="4" fill="#D85A30"/>
+  <text x="58.0" y="144.0" text-anchor="end" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" fill="#444441">Equator</text>
+  <text x="140.0" y="72.0" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" fill="#444441">N</text>
+  <text x="289.4" y="86.9" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" fill="#444441">Moon</text>
+  <text x="196.0" y="78.0" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" fill="#444441">43°N</text>
+</svg>

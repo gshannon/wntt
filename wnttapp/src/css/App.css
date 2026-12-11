@@ -109,7 +109,15 @@ a {
     pointer-events: none;
 }
 
-.image-label {
+.block-img {
+    display: block;
+    margin-left: auto;
+    margin-right: auto;
+    object-fit: fill;
+    max-width: 300px;
+}
+
+.conditions-label {
     position: absolute;
     top: 50%;
     left: 50%;

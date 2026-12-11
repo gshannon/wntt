@@ -111,7 +111,7 @@ export default function AppTop({ page, gotoPage }: { page: number; gotoPage: Got
                                         width={75}
                                         alt='Latest conditions'
                                     />
-                                    <div className='image-label'>Latest Conditions</div>
+                                    <div className='conditions-label'>Latest Conditions</div>
                                 </div>
                             }
                         />
