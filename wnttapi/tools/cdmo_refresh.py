@@ -153,7 +153,7 @@ def refresh(
             station,
             timeline,
             useDb=False,
-            savePath=getDumpPath(type) if args.xmlsave else None,
+            savePath=savePath,
         )
         diffs = None
 
