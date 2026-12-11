@@ -18,6 +18,7 @@ Options:
 -E <endtime> : (opt) end of timeline for upsert. YYYY-mm-ddTHH:MM in station tzone
 -y <year> : (opt) year to pull, use with -w
 -w <week> : (opt) week of year to pull (1-52), use with -y
+-W <days> : (opt) week containing this number of days ago
 -x : save xml file to YYYYMMDD/YYYYMMDD-HHMMSS-{type}.xml in cdmo directory
 -X : save xml file to adhoc/YYYYMMDD-HHMMSS-{type}.xml in cdmo directory
 EOF
@@ -32,12 +33,13 @@ fail() {
 
 devmode=0
 station=welinwq
-while getopts ":vdht:s:S:E:w:y:xX" opt; do
+while getopts ":vdht:s:S:E:w:y:W:xX" opt; do
   case $opt in
     s ) station=$OPTARG;;
     S ) startstr="-S $OPTARG";;
     E ) endstr="-E $OPTARG";;
     w ) weekstr="-w $OPTARG";;
+    W ) daysagostr="-W $OPTARG";;
     y ) yearstr="-y $OPTARG";;
     t ) typestr="-t $OPTARG";;
     d ) debugstr='-d';;
@@ -67,6 +69,7 @@ fi
 
 # Run the python script in a new, temporary api container
 docker compose -f $compose_path run ${userstr} --rm api tools/cdmo_refresh.py -s $station ${debugstr} \
-${savexmlstr} ${verbosestr} ${typestr} ${startstr} ${endstr} ${weekstr} ${yearstr} ${weekstr} ${yearstr}
+${savexmlstr} ${verbosestr} ${typestr} ${startstr} ${endstr} ${weekstr} ${daysagostr} ${yearstr} \
+${weekstr} ${yearstr}
 
 exit 0

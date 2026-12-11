@@ -80,11 +80,12 @@ def get_timeline(station) -> Timeline:
         logger.info(f"Processing {start_dt} to {end_dt} ...")
         timeline = Timeline(start_dt, end_dt)
     elif args.year is not None and args.week is not None:
-        start_date = date.fromisocalendar(int(args.year), int(args.week), 1)
-        start_dt = datetime.combine(start_date, time(0), tzinfo=station.time_zone)
-        end_dt = start_dt + timedelta(days=7) - timedelta(minutes=15)
-        print(f"Processing week {args.week} of {args.year}: {start_dt} to {end_dt} ...")
-        timeline = Timeline(start_dt, end_dt)
+        timeline = build_week_timeline(int(args.year), int(args.week), station)
+    elif args.days_ago_week is not None:
+        # go back this number of days, then build timeline of that week
+        target = date.today() - timedelta(days=int(args.days_ago_week))
+        (year, week, _) = target.isocalendar()
+        timeline = build_week_timeline(year, week, station)
     else:
         timeline = None  # We'll just get the latest data
 
@@ -284,6 +285,19 @@ def build_latest_timeline(last_dt_str, station) -> Timeline:
     return timeline
 
 
+def build_week_timeline(year, week, station):
+    start_date = date.fromisocalendar(year, week, 1)
+    start_dt = datetime.combine(start_date, time(0), tzinfo=station.time_zone)
+    end_dt = start_dt + timedelta(days=7) - timedelta(minutes=15)
+    # Optimize. start/end will get 1 hour subtracted for LST, so avoid getting an extra day.
+    if tz.is_dst(start_dt):
+        start_dt = start_dt + timedelta(hours=1)
+    if tz.is_dst(end_dt):
+        end_dt = end_dt + timedelta(hours=1)
+    print(f"Processing week {week} of {year}: {start_dt} to {end_dt} ...")
+    return Timeline(start_dt, end_dt)
+
+
 def build_parser():
     parser = argparse.ArgumentParser()
     parser.add_argument(
@@ -323,16 +337,16 @@ def build_parser():
         help="end datetime in America/New_York as YYYY-mm-ddTHH:MM",
     )
     parser.add_argument(
-        "-y",
-        "--year",
-        required=False,
-        help="Year to pull, use with --week",
+        "-y", "--year", required=False, help="Year to pull, use with --week"
     )
     parser.add_argument(
-        "-w",
-        "--week",
+        "-w", "--week", required=False, help="Week to pull (1-52), use with --year"
+    )
+    parser.add_argument(
+        "-W",
+        "--days_ago_week",
         required=False,
-        help="Week to pull (1-52), use with --year",
+        help="Week containing this number of days ago",
     )
     parser.add_argument(
         "-x",
