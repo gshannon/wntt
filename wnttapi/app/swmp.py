@@ -38,7 +38,6 @@ class ConditionsData(BaseModel):
 def get_latest_conditions(station: Station) -> ConditionsData:
     """
     Pull the most recent wind, tide & temp readings from CDMO, some tide predictions and moon phase data.
-    These API calls are done in parallel.
     Args:
         station (Station): the station
     Returns:

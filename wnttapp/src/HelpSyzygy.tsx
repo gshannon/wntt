@@ -44,7 +44,7 @@ export default function HelpSyzygy({ gotoPage, returnPage }: GoBackProps) {
                 </p>
                 <p>
                     The gravitational pull of the Moon is the primary force, and as it moves along
-                    its orbit around the Earth, about 27 days, its gravity raises the tides. The
+                    its orbit around the Earth, about 27 days, its gravity drives the tides. The
                     Moon&apos;s orbit is elliptical, so it isn&apos;t always the same distance from
                     Earth. At the closest point, or{' '}
                     <Link
@@ -61,7 +61,7 @@ export default function HelpSyzygy({ gotoPage, returnPage }: GoBackProps) {
                     weeks after the Winter Solstice, Earth is at its closest point to the Sun, or{' '}
                     <Link href='https://simple.wikipedia.org/wiki/Perihelion' text='perihelion' />.
                     Here the Sun will have its greatest effect, either to enhance or partially
-                    offset out the Moon&apos;s gravitational pull.
+                    offset the Moon&apos;s gravitational pull.
                 </p>
                 <p>
                     When the Sun, Moon & Earth are in alignment, the pulls of the Sun and Moon
@@ -121,8 +121,12 @@ export default function HelpSyzygy({ gotoPage, returnPage }: GoBackProps) {
                     are called <span className='fw-bold'>semidiurnal tides</span>, meaning
                     &quot;twice daily&quot;. The main driver for semidiurnal tides is the presence
                     of these two tidal bulges. As the Earth rotates, every coast line on Earth
-                    except in the polar regions passes through both bulges each lunar day. So why
-                    then do some locations, like much of the Gulf of Mexico, have a{' '}
+                    except in the polar regions passes through both bulges each{' '}
+                    <span className='fw-bold'>lunar day</span>. (A lunar day, also called a tidal
+                    day, lasts about 24 hours and 50 minutes. That&apos;s because the Moon moves
+                    along its orbit while the Earth turns, so the Earth has to turn a bit farther to
+                    &apos;catch up&apos; and bring the Moon back to the same position overhead.) So
+                    why then do some locations, like much of the Gulf of Mexico, have a{' '}
                     <span className='fw-bold'>diurnal</span> tide -- only one per day? It depends on
                     the physical characteristics of the local ocean basin. While the Sun and Moon
                     act on all the world&apos;s oceans in the same way, what differs is how each
@@ -169,9 +173,9 @@ export default function HelpSyzygy({ gotoPage, returnPage }: GoBackProps) {
                     But the Moon doesn&apos;t stay over the equator. Over its 27-day orbit, it
                     swings from north of the equator to south and back. Its angle north or south of
                     the equator is called its <span className='fw-bold'>declination</span>. Once
-                    each lunar day, we pass near the middle of one bulge as we face the Moon, and 12
-                    hours 25 minutes later we pass only along the edge of the other, so one high
-                    tide is higher than the other:
+                    each tidal lunar day, we pass near the middle of one bulge as we face the Moon,
+                    and 12 hours 25 minutes later we pass only along the edge of the other, so one
+                    high tide is higher than the other:
                 </p>
                 <Row className='align-items-center my-2'>
                     <Col className='xcol-4'>
