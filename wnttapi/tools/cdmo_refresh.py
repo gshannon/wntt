@@ -140,11 +140,12 @@ def refresh(
     if type == "T":
         tides = cdmo.get_water_data(station, timeline, useDb=False, savePath=savePath)
 
-        diffs = None
         if tides is not None and len(tides) > 0:
             if args.debug or args.verbose:
                 diffs = diff_water(tides, db_station_code)
-            if not args.debug and (diffs is None or diffs > 0):
+                if args.verbose:
+                    upsert_water(diffs, db_station_code)
+            else:
                 upsert_water(tides, db_station_code)
         else:
             logger.info("No matching water records found")
@@ -156,51 +157,54 @@ def refresh(
             useDb=False,
             savePath=savePath,
         )
-        diffs = None
 
         if winds is not None and len(winds) > 0:
             if args.debug or args.verbose:
                 diffs = diff_wind(winds, db_station_code)
-            if not args.debug and (diffs is None or diffs > 0):
+                if args.verbose:
+                    upsert_wind(diffs, db_station_code)
+            else:
                 upsert_wind(winds, db_station_code)
         else:
             logger.info("No matching wind records found")
 
 
-def diff_water(tides: dict, db_station_code: str) -> int:
+def diff_water(tides: dict, db_station_code: str) -> dict:
     logger.info(f"Diffing {len(tides)} water records")
-    diff_cnt = 0
+    diffs = {}
     for dt, cdmo_rec in tides.items():
         qdt = dt.astimezone(tz.utc).isoformat()
         try:
             db_rec = Water.objects.get(station=db_station_code, time=(qdt))
-            diff_cnt += diff_water_record(db_rec, cdmo_rec)
+            if diff_water_record(db_rec, cdmo_rec):
+                diffs[dt] = cdmo_rec
         except ObjectDoesNotExist:
-            diff_cnt += 1
+            diffs[dt] = cdmo_rec
             logger.info(f"{dt} not in database")
 
-    logger.info(f"Found {diff_cnt} diffs out of {len(tides)} water cdmo records")
-    return diff_cnt
+    logger.info(f"Found {len(diffs)} diffs out of {len(tides)} water cdmo records")
+    return diffs
 
 
-def diff_wind(winds: dict, db_station_code: str) -> int:
+def diff_wind(winds: dict, db_station_code: str) -> dict:
     logger.info(f"Diffing {len(winds)} wind records")
-    diff_cnt = 0
+    diffs = {}
     for dt, cdmo_rec in winds.items():
         qdt = dt.astimezone(tz.utc).isoformat()
         try:
             db_rec = WindDb.objects.get(station=db_station_code, time=(qdt))
-            diff_cnt += diff_wind_record(db_rec, cdmo_rec)
+            if diff_wind_record(db_rec, cdmo_rec):
+                diffs[dt] = cdmo_rec
         except ObjectDoesNotExist:
-            diff_cnt += 1
+            diffs[dt] = cdmo_rec
             logger.info(f"{dt} not in database")
 
-    logger.info(f"Found {diff_cnt} diffs out of {len(winds)} wind cdmo records")
-    return diff_cnt
+    logger.info(f"Found {len(diffs)} diffs out of {len(winds)} wind cdmo records")
+    return diffs
 
 
-def diff_water_record(db: Water, cdmo: Tide) -> int:
-
+def diff_water_record(db: Water, cdmo: Tide) -> bool:
+    """Diff the database record with the CDMO version and return whether or not they are different."""
     global tide_diff_found
 
     # We only diff water level, as temp is not important in this app
@@ -212,11 +216,11 @@ def diff_water_record(db: Water, cdmo: Tide) -> int:
         print(
             f"{db.time},{db.clevel_raw},{cdmo.clevel_raw},{db.clevel_nf},{cdmo.clevel_nf}"
         )
-        return 1
-    return 0
+        return True
+    return False
 
 
-def diff_wind_record(db: WindDb, cdmo: Wind):
+def diff_wind_record(db: WindDb, cdmo: Wind) -> bool:
     global wind_diff_found
     if (
         db.gust != cdmo.gust_mph
@@ -231,11 +235,16 @@ def diff_wind_record(db: WindDb, cdmo: Wind):
             f"{db.time},{db.speed},{cdmo.speed_mph},{db.gust},{cdmo.gust_mph},"
             + f"{db.dir_deg},{cdmo.direction_deg},{db.bp},{cdmo.bp}"
         )
-        return 1
-    return 0
+        return True
+    return False
 
 
-def upsert_water(tides: dict, db_station_code: str):
+def upsert_water(tides: dict, db_station_code: str) -> None:
+
+    if len(tides) == 0:
+        logger.info("Nothing to add or update")
+        return
+
     create_cnt = update_cnt = 0
     for dt, tide in tides.items():
         _, created = Water.objects.update_or_create(
@@ -255,6 +264,11 @@ def upsert_water(tides: dict, db_station_code: str):
 
 
 def upsert_wind(winds: dict, db_station_code: str):
+
+    if len(winds) == 0:
+        logger.info("Nothing to add or update")
+        return
+
     create_cnt = update_cnt = 0
     for dt, wind_rec in winds.items():
         _, created = WindDb.objects.update_or_create(
