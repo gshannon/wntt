@@ -308,7 +308,7 @@ def build_week_timeline(year, week, station):
         start_dt = start_dt + timedelta(hours=1)
     if tz.is_dst(end_dt):
         end_dt = end_dt + timedelta(hours=1)
-    print(f"Processing week {week} of {year}: {start_dt} to {end_dt} ...")
+    logger.info(f"Processing week {week} of {year}: {start_dt} to {end_dt} ...")
     return Timeline(start_dt, end_dt)
 
 

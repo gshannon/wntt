@@ -545,7 +545,7 @@ def handle_windspeed(
             raise ValueError()
         return mph
     except ValueError:
-        logger.error(f"missing or invalid {fieldName}: [{wspd_str}] at {local_dt}")
+        logger.warning(f"missing or invalid {fieldName}: [{wspd_str}] at {local_dt}")
         return None
 
 
