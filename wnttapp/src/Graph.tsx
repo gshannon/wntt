@@ -39,7 +39,10 @@ export default function Graph() {
     // these strings drive what's in the screen start/end date text box controls.
     const [startDate, setStartDate] = useState(new Date(stationDaily.start ?? defaultStartDate))
     const [endDate, setEndDate] = useState(new Date(stationDaily.end ?? defaultEndDate))
-    const [isHiloMode, setIsHiloMode] = useState(stationDaily.hiloMode ?? isSmallScreen())
+    // Force hilomode for smaller screens to avoid graph clutter.
+    const [isHiloMode, setIsHiloMode] = useState(
+        isSmallScreen() ? true : (stationDaily.hiloMode ?? false),
+    )
     const [showMap, setShowMap] = useState(false)
     // The user can refresh the graph using the same date range. but it seems React has no native support
     // for forcing a re-render without state change, so I'm doing this hack. Calling a reducer triggers re-render.
