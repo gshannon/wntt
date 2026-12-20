@@ -109,11 +109,11 @@ export default function HelpSyzygy({ gotoPage, returnPage }: GoBackProps) {
                     Moon and forms a bulge. The far half is pulled slightly less than the center, so
                     as the Earth falls toward the Moon, that water gets left behind and gathers at
                     the point farthest from the Moon, forming a similar but slightly smaller bulge.
-                    <img className='py-2 block-img' src={Bulges} />
-                    <div className='text-center fst-italic fs-6'>
-                        Tidal bulges on both sides of the Earth (not to scale)
-                    </div>
                 </p>
+                <img className='py-2 block-img' src={Bulges} />
+                <div className='text-center fst-italic fs-6 mb-3'>
+                    Tidal bulges on both sides of the Earth (not to scale)
+                </div>
                 <p className='fw-bold'>Two Tides a Day?</p>
                 <p>
                     If you live in Maine, or on most U.S. coasts, you may have noticed that there
@@ -150,21 +150,21 @@ export default function HelpSyzygy({ gotoPage, returnPage }: GoBackProps) {
                 <Row className='align-items-center my-2'>
                     <Col className='xcol-4'>
                         <img className='py-2 block-img' src={Lunar1} />
-                        <div className='text-center fst-italic fs-6'>
+                        <div className='text-center fst-italic fs-6 mb-3'>
                             The Moon is over the equator, and Maine is facing the Moon. Note the
                             distance from the facing tidal bulge.
                         </div>
                     </Col>
                     <Col className='xcol-4'>
                         <img className='py-2 block-img' src={Lunar2} />
-                        <div className='text-center fst-italic fs-6'>
+                        <div className='text-center fst-italic fs-6 mb-3'>
                             12 hours 25 minutes later, now facing away from the Moon, Maine is the
                             same distance from the other tidal bulge.
                         </div>
                     </Col>
                     <Col className='xcol-4'>
                         <img className='py-2 block-img' src={SemiLow} />
-                        <div className='text-center fst-italic fs-6'>
+                        <div className='text-center fst-italic fs-6 mb-3'>
                             Low declination means high tides are roughly equal
                         </div>
                     </Col>
@@ -180,21 +180,21 @@ export default function HelpSyzygy({ gotoPage, returnPage }: GoBackProps) {
                 <Row className='align-items-center my-2'>
                     <Col className='xcol-4'>
                         <img className='py-2 block-img' src={Lunar3} />
-                        <div className='text-center fst-italic fs-6'>
+                        <div className='text-center fst-italic fs-6 mb-3'>
                             The Moon is near its greatest possible declination, 28.5°, and Maine is
                             facing the Moon.
                         </div>
                     </Col>
                     <Col className='xcol-4'>
                         <img className='py-2 block-img' src={Lunar4} />
-                        <div className='text-center fst-italic fs-6'>
+                        <div className='text-center fst-italic fs-6 mb-3'>
                             12 hours 25 minutes later, Maine is facing away from the Moon, and is
                             much farther from the center of the other tidal bulge.
                         </div>
                     </Col>
                     <Col className='xcol-4'>
                         <img className='py-2 block-img' src={SemiHigh} />
-                        <div className='text-center fst-italic fs-6'>
+                        <div className='text-center fst-italic fs-6 mb-3'>
                             High declination means unequal high tides.
                         </div>
                     </Col>
