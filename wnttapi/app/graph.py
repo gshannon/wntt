@@ -47,7 +47,7 @@ def get_graph_data(
         dict: All data required for graph, convertible to json
     """
 
-    validate_dates(start_date, end_date)
+    validate_dates(start_date, end_date, station)
 
     timeline: GraphTimeline
     if hilo_mode:
@@ -185,28 +185,30 @@ def build_subtitle(start_date: date, end_date: date) -> str:
     )
 
 
-def validate_dates(start: date, end: date) -> None:
+def validate_dates(start: date, end: date, station: stn.Station) -> None:
     """Verify the requested start and end dates are legal.
 
     Args:
         start (date): First full date to display
         end (date): Last full day to display
+        station : station configuration
 
     Raises:
         ValidationError: If date range is too big, or end < start.
     """
-    earliest_date = date(util.get_supported_years()[0], 1, 1)
-    latest_date = date(util.get_supported_years()[-1], 12, 31)
-    if (
-        start > latest_date
-        or start < earliest_date
-        or end > latest_date
-        or end < earliest_date
-    ):
-        raise util.InternalError(
-            f"{start} - {end} is not between {earliest_date} - {latest_date}"
-        )
     if end < start:
         raise util.InternalError(
             f"end_date {end} cannot be earlier than start_date {start}"
+        )
+    # Use configured minimum date override if specified.
+    earliest_date = station.min_date_override or date(
+        util.get_supported_years()[0], 1, 1
+    )
+    latest_date = date(util.get_supported_years()[-1], 12, 31)
+    if (
+        not earliest_date <= start <= latest_date
+        or not earliest_date <= end <= latest_date
+    ):
+        raise util.InternalError(
+            f"{start} - {end} is not between {earliest_date} - {latest_date}"
         )

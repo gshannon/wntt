@@ -51,7 +51,7 @@ export default function Graph() {
     const [startCtl, setStartCtl] = useState({
         min: station.minGraphDate(),
         start: startDate,
-        max: maxGraphDate(),
+        max: maxGraphDate(station.timeZone),
     })
 
     const [endCtl, setEndCtl] = useState({
@@ -128,7 +128,7 @@ export default function Graph() {
         setStartCtl({
             min: station.minGraphDate(),
             start: defaultStartDate,
-            max: maxGraphDate(),
+            max: maxGraphDate(station.timeZone),
         })
         setEndCtl({
             min: defaultStartDate,
@@ -238,7 +238,7 @@ const JumpDates = (props: JumpDatesProps) => {
     const anchorClass =
         (
             (props.dir === 'back' && props.start <= props.station.minGraphDate()) ||
-            (props.dir === 'forward' && props.end >= maxGraphDate())
+            (props.dir === 'forward' && props.end >= maxGraphDate(props.station.timeZone))
         ) ?
             'disable-pointer'
         :   'pointer'

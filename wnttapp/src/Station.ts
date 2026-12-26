@@ -1,4 +1,4 @@
-import { defaultMinGraphDate, maxGraphDate, roundTo } from './utils'
+import { defaultMinGraphDate, maxGraphDate, roundTo, toDate } from './utils'
 import { DefaultMapZoom } from './mapUtils'
 import { min, max } from 'date-fns'
 import type { LatLng, MapBounds } from './types'
@@ -53,7 +53,7 @@ export default class Station {
     noaaStationLocation: LatLng
     recordTideNavd88: number
     recordTideDate: string // string YYYY-MM-DD
-    minDate: string | null
+    minDateOverride: string | null
 
     static fromJson = (stationId: string, json: StationJson) => {
         return new Station({
@@ -115,7 +115,7 @@ export default class Station {
         this.noaaStationLocation = noaaStationLocation
         this.recordTideNavd88 = recordTideNavd88
         this.recordTideDate = recordTideDate
-        this.minDate = minDateOverride
+        this.minDateOverride = minDateOverride
     }
 
     stationOptionsWithDefaults = (options: StationOptions): StationOptions => {
@@ -156,19 +156,17 @@ export default class Station {
     }
 
     minGraphDate = () => {
-        // If the station has a specific min date, use it unless it's older than the default.
-        if (this.minDate) {
-            return new Date(
-                Math.max(new Date(this.minDate).getTime(), defaultMinGraphDate().getTime()),
-            )
+        // If the station has a specific min date, use it.
+        if (this.minDateOverride) {
+            return toDate(this.minDateOverride, this.timeZone)
         }
-        return defaultMinGraphDate()
+        return defaultMinGraphDate(this.timeZone)
     }
 
     // If the date is outside the min/max graph range for this station, return the closest limit.
     // Otherwise return the same date.
     limitGraphDate = (date: Date) => {
         const bounded_low = max([date, this.minGraphDate()])
-        return min([bounded_low, maxGraphDate()])
+        return min([bounded_low, maxGraphDate(this.timeZone)])
     }
 }

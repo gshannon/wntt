@@ -40,7 +40,7 @@ export default function GetDates({
     // Graph/Map/EChart/GetDates/Conditions only mount once a station is set (see Control.tsx / Home guards).
     const station = ctx.station!
     const minDate = station.minGraphDate()
-    const maxDate = maxGraphDate()
+    const maxDate = maxGraphDate(station.timeZone)
     const rangeMin = `${minDate.getFullYear()}`
     const rangeMax = `${maxDate.getFullYear()}`
 

@@ -1,4 +1,5 @@
 import { format } from 'date-fns'
+import { TZDate } from '@date-fns/tz'
 
 export const WELLS_STATION_ID = 'welinwq'
 export const EpqsUrl = 'https://epqs.nationalmap.gov/v1/json'
@@ -106,13 +107,22 @@ export const getScreenBase = () => {
 // We compute the min/max dates based on current year, rather than hardcoding them. We must
 // compute them every time they are requested, in case the year changes while the app is running.
 // The graph API has the same limits, so these should be kept in sync.
-export const defaultMinGraphDate = () => {
-    return new Date(`1/1/${new Date().getFullYear() - 2}`)
+export const defaultMinGraphDate = (tzone: string) => {
+    const jan1 = TZDate.tz(tzone, new Date().getFullYear() - 2, 0, 1)
+    return new Date(jan1.getTime())
 }
 
-export const maxGraphDate = () => {
-    const year = new Date().getFullYear()
-    return new Date(`12/31/${year + 2}`)
+export const maxGraphDate = (tzone: string) => {
+    const dec31 = TZDate.tz(tzone, new Date().getFullYear() + 2, 11, 31, 23, 59)
+    return new Date(dec31.getTime())
+}
+
+// Convert a string in format 'YYYY-MM-DD' to a Date in the given timezone
+export const toDate = (datestr: string, tzone: string) => {
+    // TODO: verify format is correct
+    const [year, month, day] = datestr.split('-').map(Number)
+    const tzd = new TZDate(year, month - 1, day, tzone)
+    return new Date(tzd.getTime())
 }
 
 export const Page = {

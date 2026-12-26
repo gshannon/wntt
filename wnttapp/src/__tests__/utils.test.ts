@@ -13,15 +13,19 @@ import {
 describe('utils', () => {
     describe('defaultMinGraphDate', () => {
         it('should return Jan 1 two years before the current year', () => {
-            const result = defaultMinGraphDate()
-            expect(result).toEqual(new Date(`1/1/${new Date().getFullYear() - 2}`))
+            const result = defaultMinGraphDate('America/New_York')
+            expect(result.getFullYear()).toEqual(new Date().getFullYear() - 2)
+            expect(result.getMonth()).toEqual(0) // 0-based
+            expect(result.getDate()).toEqual(1)
         })
     })
 
     describe('maxGraphDate', () => {
         it('should return Dec 31 two years after the current year', () => {
-            const result = maxGraphDate()
-            expect(result).toEqual(new Date(`12/31/${new Date().getFullYear() + 2}`))
+            const result = maxGraphDate('America/New_York')
+            expect(result.getFullYear()).toEqual(new Date().getFullYear() + 2)
+            expect(result.getMonth()).toEqual(11) // 0-based
+            expect(result.getDate()).toEqual(31)
         })
     })
 

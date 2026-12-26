@@ -1,7 +1,7 @@
 import type { GraphData } from './types'
 import { useContext, useState, useRef } from 'react'
 import { AppContext } from './AppContext'
-import { degreesToDir, isSmallScreen, toEchartDegrees } from './utils'
+import { degreesToDir, isSmallScreen, toDate, toEchartDegrees } from './utils'
 import * as storage from './storage'
 import ReactECharts from 'echarts-for-react'
 import { format } from 'date-fns'
@@ -133,7 +133,7 @@ export default function Chart({
 
     // We only include the values in parens when in non-narrow screen. In narrow mode, title is shown in tooltip and values are redundant.
     const recordTideTitle =
-        `Record Tide ${format(new Date(station.recordTideDate), 'MMM d, yyyy')}` +
+        `Record Tide ${format(toDate(station.recordTideDate, station.timeZone), 'MMM d, yyyy')}` +
         (isNarrow ? '' : ` (${station.recordTideMllw()}')`)
     const highestAnnualTitle =
         `${new Date(data.blob[0][0] as string).getFullYear()} Highest Predicted` +
