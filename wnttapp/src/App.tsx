@@ -11,7 +11,6 @@ import { Page, WELLS_STATION_ID } from './utils'
 import type { LatLng } from './types'
 import type Station from './Station'
 import useStations from './useStations'
-import { stringify } from './utils'
 
 export default function App() {
     /////////////////////////////////////////////
@@ -32,11 +31,16 @@ export default function App() {
         undefined,
     )
     const [customLocation, setCustomLocation] = useState<LatLng | null | undefined>(undefined)
+    const now = new Date().toISOString()
     if (!mainStore.uid) {
         const userId = mainStore.uid ?? crypto.randomUUID().substring(0, 13) // unique enough for our purpose
-        storage.setMainStorage({ ...mainStore, uid: userId, since: stringify(new Date()) })
+        storage.setMainStorage({
+            ...mainStore,
+            uid: userId,
+            since: now,
+        })
     } else if (!mainStore.since) {
-        storage.setMainStorage({ ...mainStore, since: stringify(new Date()) })
+        storage.setMainStorage({ ...mainStore, since: now })
     }
 
     // Note this will usually be loading and return null data on the very 1st pass.

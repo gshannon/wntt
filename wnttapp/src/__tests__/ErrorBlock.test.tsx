@@ -61,7 +61,7 @@ describe('ErrorBlock', () => {
 
     it('renders the upgrade UI for a 406 axios error', () => {
         render(<ErrorBlock error={make406Error()} />)
-        expect(screen.getByText(/a new version was detected/i)).toBeInTheDocument()
+        expect(screen.getByText(/a new version is available/i)).toBeInTheDocument()
         expect(screen.getByRole('button', { name: /get new version/i })).toBeInTheDocument()
     })
 

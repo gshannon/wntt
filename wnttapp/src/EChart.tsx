@@ -4,7 +4,8 @@ import { AppContext } from './AppContext'
 import { degreesToDir, isSmallScreen, toDate, toEchartDegrees } from './utils'
 import * as storage from './storage'
 import ReactECharts from 'echarts-for-react'
-import { format } from 'date-fns'
+import { format, parseISO } from 'date-fns'
+import { tz, TZDate } from '@date-fns/tz'
 import Spinner from 'react-bootstrap/Spinner'
 import {
     Dimension,
@@ -49,11 +50,16 @@ const xAxisFormat = '{hh}:{mm} {A}\n{MMM} {d}'
 
 /*
  * "data" param is an object that contains everything we need to display the graph.  Properties:
- *   blob : data for all non-constant plots, array of arrays. Essentially provides an ordered list of "dimensions" (y) for each
- *       time value (x). Values in inner arrays must correlate to data.dimensions, where [0] is always the datetime, and [1...]
- *       represent values to be graphed, or null if that time has no data for that dimension.
- *   dimensions : array of dimension names/keys used to identify discrete data herein. See the Dimensions object for defintions.
- *   syzygy : object with data for sun/moon symbols may be empty. Key is datetime from timeline, value is code: e.g. 'NM' for new moon
+ *   blob : data for all non-constant plots, array of arrays.  Each outer array element contains
+ *      an array corresponding to a "column" in the graph. The nominal case would be for a
+ *      single day, where there would normally be 97 elements, with [0] being the datetime in ISO
+ *      format '2026-12-28T00:00:00-05:00', and subsequent values being one element for each
+ *      dimension in data.dimensions. Missing data is represented by null, with the result that
+ *      every inner array is of identical length.
+ *   dimensions : array of dimension names/keys used to identify discrete data herein. See the
+ *      Dimensions object for defintions.
+ *   syzygy : list of objects for sun/moon symbols, may be empty. Each element has:
+ *      {'code': <code>, 'real_dt': <ISO datetime>}
  *   subtitle : date range subtitle for graph
  *   highest_annual_prediction : highest predicted astro tide for the year in mllw
  */
@@ -72,6 +78,7 @@ export default function Chart({
     const ctx = useContext(AppContext)
     // Graph/Map/EChart/GetDates/Conditions only mount once a station is set (see Control.tsx / Home guards).
     const station = ctx.station!
+    const inTimeZone = { in: tz(station.timeZone) } // Use for creating TZDate's as needed
     const customElevationNav = ctx.customElevationNav
     const showElevation =
         customElevationNav && customElevationNav <= station.maxCustomElevationNavd88()
@@ -88,16 +95,20 @@ export default function Chart({
 
     // Recall or initialize the set of traces that should not be visible in the graph.
     const getOrInitializeDaily = () => {
-        const daily = storage.getDailyStorage(station.id)
+        const daily = storage.getDailyStorage(station.id, station.timeZone)
         if (daily.legendOnly) {
             return daily
         }
         // Not there yet, so initialize it.
-        storage.setDailyStorage(station.id, {
-            ...daily,
-            legendOnly: [],
-        })
-        return storage.getDailyStorage(station.id)
+        storage.setDailyStorage(
+            station.id,
+            {
+                ...daily,
+                legendOnly: [],
+            },
+            station.timeZone,
+        )
+        return storage.getDailyStorage(station.id, station.timeZone)
     }
 
     if (error) {
@@ -135,8 +146,9 @@ export default function Chart({
     const recordTideTitle =
         `Record Tide ${format(toDate(station.recordTideDate, station.timeZone), 'MMM d, yyyy')}` +
         (isNarrow ? '' : ` (${station.recordTideMllw()}')`)
+    const firstDate = parseISO(data.blob[0][0] as string, inTimeZone)
     const highestAnnualTitle =
-        `${new Date(data.blob[0][0] as string).getFullYear()} Highest Predicted` +
+        `${firstDate.getFullYear()} Highest Predicted` +
         (isNarrow ? '' : ` (${data.highest_annual_prediction}')`)
     const customElevationTitle = 'Custom Elevation ' + (isNarrow ? '' : `(${customElevationMllw}')`)
     const showingWind =
@@ -170,7 +182,7 @@ export default function Chart({
                             (v: number) => v !== legendId,
                         )
                     }
-                    storage.setDailyStorage(station.id, stationDaily)
+                    storage.setDailyStorage(station.id, stationDaily, station.timeZone)
                 }
             }
         },
@@ -191,13 +203,16 @@ export default function Chart({
             type: 'scatter',
             xAxisIndex: 0,
             yAxisIndex: 0,
-            data: buildSyzygyData(data.syzygy, data.blob, placement.gridWidthPix),
+            data: buildSyzygyData(data.syzygy, data.blob, placement.gridWidthPix, inTimeZone),
             name: 'syzygy', // for this one, name is only needed for click handling
             tooltip: {
                 trigger: 'item',
                 // For these events we pull the data from the syzygy object using the x datetime value.
                 formatter: (param: any) => {
-                    const dtStr = format(new Date(param.data.realDt), 'ccc, MMM d, yyyy h:mm aaa')
+                    const dtStr = format(
+                        parseISO(param.data.realDt, inTimeZone),
+                        'ccc, MMM d, yyyy h:mm aaa',
+                    )
                     const code: unknown = param.data.code // hoist so guard works with x.y.z form
                     const name = isSyzygyCode(code) ? SyzygyConfig[code].name : '??'
                     return `${name}: ${dtStr}<br>Click for more.`
@@ -436,7 +451,7 @@ export default function Chart({
         // I hate building every possible tooltip with one function, but if I define the tooltips
         // at the series level, then I can't find a way to format the datetime.
         // First, some ugliness to pull the datetime for this point in the chart. Could use any param.
-        const dt = new Date(params[0].data[0]) // technically s/b params[0].data[params[0].encode.x[0]]
+        const dt = parseISO(params[0].data[0], inTimeZone) // params[0].data[params[0].encode.x[0]]
         let buffer = ''
         for (const p of params) {
             // p.data is an array where [0] is the y value (dt) and others are the values under the cursor on the yaxis, in series order.
@@ -634,7 +649,7 @@ export default function Chart({
                     saveAsImage: {
                         show: true,
                         title: 'Save as Image',
-                        name: `tides_${format(new Date(), 'yyyyMMdd')}`,
+                        name: `tides_${format(TZDate.tz(station.timeZone), 'yyyyMMdd')}`,
                         type: 'png',
                     },
                 },

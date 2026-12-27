@@ -1,6 +1,7 @@
 // Shared domain types used across modules.
 import type { ReactNode } from 'react'
 import { SyzygyCode } from './Syzygy'
+import { TZDate } from '@date-fns/tz'
 
 export type LatLng = { lat: number; lng: number }
 
@@ -9,14 +10,14 @@ export type GotoPage = (page: number, returnPage?: number | null) => void
 
 // The start/end date picker control state (Graph <-> GetDates).
 export interface StartDateCtl {
-    min: Date
-    start: Date
-    max: Date
+    min: TZDate
+    start: TZDate
+    max: TZDate
 }
 export interface EndDateCtl {
-    min: Date
-    end: Date
-    max: Date
+    min: TZDate
+    end: TZDate
+    max: TZDate
 }
 
 // One slide of the Map/Graph walkthrough (see src/tutorials/*).

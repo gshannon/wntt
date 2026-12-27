@@ -1,5 +1,5 @@
-import { format } from 'date-fns'
-import { TZDate } from '@date-fns/tz'
+import { parseISO } from 'date-fns'
+import { tz, TZDate } from '@date-fns/tz'
 
 export const WELLS_STATION_ID = 'welinwq'
 export const EpqsUrl = 'https://epqs.nationalmap.gov/v1/json'
@@ -107,22 +107,21 @@ export const getScreenBase = () => {
 // We compute the min/max dates based on current year, rather than hardcoding them. We must
 // compute them every time they are requested, in case the year changes while the app is running.
 // The graph API has the same limits, so these should be kept in sync.
-export const defaultMinGraphDate = (tzone: string) => {
-    const jan1 = TZDate.tz(tzone, new Date().getFullYear() - 2, 0, 1)
-    return new Date(jan1.getTime())
+// "now" is an instant (for testing); the year is taken in the station's time zone.
+export const defaultMinGraphDate = (tzone: string, now: Date = new Date()) => {
+    const year = new TZDate(now.getTime(), tzone).getFullYear()
+    return TZDate.tz(tzone, year - 2, 0, 1)
 }
 
 export const maxGraphDate = (tzone: string) => {
-    const dec31 = TZDate.tz(tzone, new Date().getFullYear() + 2, 11, 31, 23, 59)
-    return new Date(dec31.getTime())
+    const year = TZDate.tz(tzone).getFullYear()
+    return TZDate.tz(tzone, year + 2, 11, 31, 23, 59)
 }
 
 // Convert a string in format 'YYYY-MM-DD' to a Date in the given timezone
 export const toDate = (datestr: string, tzone: string) => {
-    // TODO: verify format is correct
-    const [year, month, day] = datestr.split('-').map(Number)
-    const tzd = new TZDate(year, month - 1, day, tzone)
-    return new Date(tzd.getTime())
+    // TODO: verify format is correct?
+    return parseISO(datestr, { in: tz(tzone) })
 }
 
 export const Page = {
@@ -135,11 +134,6 @@ export const Page = {
 
 // Round a floating point value string to n digits of precision
 export const roundTo = (value: number, digits: number) => Number(value.toFixed(digits))
-
-// Provide a consistent string version of a date as MM/DD/YYYY for convenience.
-export const stringify = (date: Date) => {
-    return format(date, 'MM/dd/yyyy')
-}
 
 // Build the cache key to use for a given date range.
 export function buildCacheKey(

@@ -9,6 +9,8 @@ import {
     setDailyStorage,
     getDailyStorage,
 } from '../storage'
+import { addDays, startOfDay } from 'date-fns'
+import { TZDate } from '@date-fns/tz'
 
 vi.mock('@sentry/react', () => ({
     captureException: vi.fn(),
@@ -73,35 +75,38 @@ describe('storage', () => {
     })
 
     describe('daily storage', () => {
+        const tzone = 'America/New_York'
         it('returns {} for a missing stationId', () => {
-            expect(getDailyStorage(undefined)).toEqual({})
+            expect(getDailyStorage(undefined, tzone)).toEqual({})
         })
 
         it('round-trips a value stored today', () => {
-            const today = new Date()
-            setDailyStorage('welinwq', { note: 'hi' }, today)
-            expect(getDailyStorage('welinwq')).toEqual({ day: expect.any(String), note: 'hi' })
+            setDailyStorage('welinwq', { note: 'hi' }, tzone, startOfDay(TZDate.tz(tzone)))
+            expect(getDailyStorage('welinwq', tzone)).toEqual({
+                day: expect.any(String),
+                note: 'hi',
+            })
         })
 
         it('expires and clears values stored on a previous day', () => {
-            const yesterday = new Date(Date.now() - 24 * 60 * 60 * 1000)
-            setDailyStorage('welinwq', { note: 'stale' }, yesterday)
-            expect(getDailyStorage('welinwq')).toEqual({})
+            const yesterday: TZDate = addDays(startOfDay(TZDate.tz(tzone)), -1)
+            setDailyStorage('welinwq', { note: 'stale' }, tzone, yesterday)
+            expect(getDailyStorage('welinwq', tzone)).toEqual({})
             // Confirm it was cleared, not just skipped, by checking a second read is still empty.
-            expect(getDailyStorage('welinwq')).toEqual({})
+            expect(getDailyStorage('welinwq', tzone)).toEqual({})
         })
 
         it('does not clobber permanent data when daily data expires', () => {
             setPermanentStorage('welinwq', { zoom: 5 })
-            const yesterday = new Date(Date.now() - 24 * 60 * 60 * 1000)
-            setDailyStorage('welinwq', { note: 'stale' }, yesterday)
-            getDailyStorage('welinwq')
+            const yesterday: TZDate = addDays(startOfDay(TZDate.tz(tzone)), -1)
+            setDailyStorage('welinwq', { note: 'stale' }, tzone, yesterday)
+            getDailyStorage('welinwq', tzone)
             expect(getPermanentStorage('welinwq')).toEqual({ zoom: 5 })
         })
 
         it('returns {} and reports to Sentry on corrupt JSON', () => {
             localStorage.setItem('003.welinwq', '{not valid json')
-            expect(getDailyStorage('welinwq')).toEqual({})
+            expect(getDailyStorage('welinwq', tzone)).toEqual({})
             expect(Sentry.captureException).toHaveBeenCalledOnce()
         })
     })

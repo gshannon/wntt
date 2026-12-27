@@ -1,10 +1,12 @@
 import * as Sentry from '@sentry/react'
-import { stringify } from './utils'
+import { format, parseISO, startOfDay } from 'date-fns'
+import { TZDate, tz } from '@date-fns/tz'
 
 // This is a facade for Local Storage on the browser. There are 2 storage object types used:
 // 1. A "main.<version>" which contains any global values for the app. get/setMainStorage()
 // 2. "<stationid>.<version>": 1 for each station the user has viewed.  This object has 2 sections:
 //    - "daily" : properties that will be used only on the same calendar day, then removed. get/setDailyStorage()
+//    - "perm" : properties that last indefinitely. get/setPermanentStorage()
 //    - "perm" : properties that last indefinitely. get/setPermanentStorage()
 // The fact that the daily and permanent station-specific properties are actually stored under the same local
 // storage key is an implementation detail, and not relevant to callers.
@@ -15,12 +17,29 @@ const storageKey = (key: string) => {
     return `${StorageVersion}.${key}`
 }
 
+// Store all simple dates in this format
+export const dateToStorage = (date: TZDate) => {
+    return format(date, 'yyyy-MM-dd')
+}
+
+// Convert stored date to TZDate
+export const dateFromStorage = (datestr: string, tzone: string) => {
+    // TODO: This code need only live 1 day in production.
+    const regex = /^\d{2}\/\d{2}\/\d{4}$/
+    if (regex.test(datestr)) {
+        const [month, day, year] = datestr.split('/').map(Number)
+        return new TZDate(year, month - 1, day, tzone)
+    } else {
+        return parseISO(datestr, { in: tz(tzone) })
+    }
+}
+
 export const initStorage = () => {
     const main = getMainStorage()
     setMainStorage({
         ...main,
         session: crypto.randomUUID().substring(0, 6),
-        started: new Date(),
+        started: new Date().toISOString(),
     })
 }
 
@@ -79,12 +98,18 @@ export const getPermanentStorage = (stationId: string | null | undefined) => {
 }
 
 // Store a station-specific daily object in local storage.
-export const setDailyStorage = (stationId: string, value: object, date = new Date()) => {
+export const setDailyStorage = (
+    stationId: string,
+    value: object,
+    tzone: string,
+    date: TZDate | null = null,
+) => {
+    const dateKey = date || startOfDay(TZDate.tz(tzone))
     const key = storageKey(stationId)
     try {
         const raw = localStorage.getItem(key)
         const data = raw ? JSON.parse(raw) : { perm: {} }
-        const newDaily = { day: stringify(date), ...value }
+        const newDaily = { day: dateToStorage(dateKey), ...value }
         localStorage.setItem(storageKey(stationId), JSON.stringify({ ...data, daily: newDaily }))
     } catch (error) {
         console.error(error instanceof Error ? error.message : String(error))
@@ -94,12 +119,12 @@ export const setDailyStorage = (stationId: string, value: object, date = new Dat
 
 // Retrieve the station-specific daily object from local storage.  Returns an empty object if the
 // key does not exist. Deletes the stored data and returns {} if it is expired.
-export const getDailyStorage = (stationId: string | null | undefined) => {
+export const getDailyStorage = (stationId: string | null | undefined, tzone: string) => {
     if (!stationId) {
         return {}
     }
     const key = storageKey(stationId)
-    const todayStr = stringify(new Date())
+    const todayStr = dateToStorage(startOfDay(TZDate.tz(tzone)))
     try {
         const raw = localStorage.getItem(key)
         const data = raw ? JSON.parse(raw) : {}

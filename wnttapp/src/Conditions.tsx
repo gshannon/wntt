@@ -2,7 +2,8 @@ import './css/Conditions.css'
 import { Spinner } from 'react-bootstrap'
 import { Link } from './Links'
 import { degreesToDir, roundTo } from './utils'
-import { format } from 'date-fns'
+import { format, parseISO } from 'date-fns'
+import { TZDate, tz } from '@date-fns/tz'
 import { SyzygyConfig } from './Syzygy'
 import { AppContext } from './AppContext'
 import { useContext } from 'react'
@@ -21,17 +22,16 @@ export default function Conditions({
     const station = ctx.station!
     const noData = '--'
 
-    // Convert iso date string into 'Aug 5 10:05 PM' format. Don't need year here.
-    const format_dt = (dts: string | number | Date) => {
-        return format(dts, 'MMM d h:mm a')
+    const format_dts = (dts: string) => {
+        return format_dt(parseISO(dts, { in: tz(station.timeZone) }))
     }
 
-    // Same as format_dt but only time portion
+    const format_dt = (dt: TZDate) => {
+        return format(dt, 'MMM d h:mm a')
+    }
+
     const format_tm = (dts: string) => {
-        const dt = new Date(dts)
-        const re = /:\d\d /
-        const tm = dt.toLocaleTimeString('en-US').replace(re, ' ')
-        return tm
+        return format(parseISO(dts, { in: tz(station.timeZone) }), 'h:mm a')
     }
 
     if (error) {
@@ -50,7 +50,6 @@ export default function Conditions({
         )
     }
 
-    const now = format_dt(new Date())
     const inches = data.next_tide_surge != null ? data.next_tide_surge * 12 : null
     const wind_dir_str = degreesToDir(data.wind_dir_deg ?? 0)
 
@@ -67,7 +66,7 @@ export default function Conditions({
                 {data.tide_dir ? `${data.tide} ft MLLW ${data.tide_dir}` : noData}
             </div>
             {/* this is observation time */}
-            <div className='cond-time'>{data.tide_time ? format_dt(data.tide_time) : noData}</div>
+            <div className='cond-time'>{data.tide_time ? format_dts(data.tide_time) : noData}</div>
 
             {/* next high tide level */}
             <div className='cond-label'>
@@ -78,7 +77,7 @@ export default function Conditions({
                     `${data.next_tide_dt ? `${format_tm(data.next_tide_dt)}` : noData} ${data.next_high_tide} ft `
                 :   noData}
             </div>
-            <div className='cond-time'>{now}</div>
+            <div className='cond-time'>{format_dt(TZDate.tz(station.timeZone))}</div>
 
             {/* storm surge */}
             <div className='cond-label'>
@@ -89,7 +88,9 @@ export default function Conditions({
                     noData
                 :   `${data.next_tide_surge} ft (${roundTo(inches ?? 0, 1)} in)`}
             </div>
-            <div className='cond-time'>{data.surge_time ? format_dt(data.surge_time) : noData}</div>
+            <div className='cond-time'>
+                {data.surge_time ? format_dts(data.surge_time) : noData}
+            </div>
 
             {/* wind speed */}
 
@@ -97,26 +98,26 @@ export default function Conditions({
             <div className='cond-data'>
                 {data.wind_speed == null ? noData : `${data.wind_speed} mph from ${wind_dir_str}`}
             </div>
-            <div className='cond-time'>{data.wind_time ? format_dt(data.wind_time) : noData}</div>
+            <div className='cond-time'>{data.wind_time ? format_dts(data.wind_time) : noData}</div>
 
             {/* wind gust */}
             <div className='cond-label'>Wind Gust</div>
             <div className='cond-data'>
                 {data.wind_gust == null ? noData : `${data.wind_gust} mph`}
             </div>
-            <div className='cond-time'>{data.wind_time ? format_dt(data.wind_time) : noData}</div>
+            <div className='cond-time'>{data.wind_time ? format_dts(data.wind_time) : noData}</div>
 
             {/* water temp */}
             <div className='cond-label'>Water Temp</div>
             <div className='cond-data'>{data.temp ? `${data.temp}º F` : noData}</div>
-            <div className='cond-time'>{data.tide_time ? format_dt(data.tide_time) : noData}</div>
+            <div className='cond-time'>{data.tide_time ? format_dts(data.tide_time) : noData}</div>
 
             {/* current moon phase */}
             <div className='cond-label'>Moon Phase</div>
             <div className='cond-data'>
                 {data.phase ? `${SyzygyConfig[data.phase].name}` : noData}
             </div>
-            <div className='cond-time'>{data.phase_dt ? format_dt(data.phase_dt) : noData}</div>
+            <div className='cond-time'>{data.phase_dt ? format_dts(data.phase_dt) : noData}</div>
 
             {/* next moon phase */}
             <div className='cond-label'>Next Phase</div>
@@ -124,7 +125,7 @@ export default function Conditions({
                 {data.next_phase ? `${SyzygyConfig[data.next_phase].name}` : noData}
             </div>
             <div className='cond-time'>
-                {data.next_phase_dt ? format_dt(data.next_phase_dt) : noData}
+                {data.next_phase_dt ? format_dts(data.next_phase_dt) : noData}
             </div>
             <div className='horizontal-line'></div>
             <div className='footnotes'>

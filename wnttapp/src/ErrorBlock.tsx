@@ -44,8 +44,8 @@ export default function ErrorBlock({ error }: { error: unknown }) {
             <>
                 <Row>
                     <Col className='d-flex justify-content-center text-dark bg-light pt-3'>
-                        A new version was detected. Click to update, or the app will automatically
-                        update in {upgradeSeconds} seconds.
+                        A new version is available. Please click to update, or the app will
+                        automatically update in {upgradeSeconds} seconds.
                     </Col>
                 </Row>
                 <Row>

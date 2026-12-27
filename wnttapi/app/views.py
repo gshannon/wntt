@@ -1,3 +1,9 @@
+"""Module for handling API endpoints, using the DRF (Django REST Framework).
+
+Datetime objects in the Response data will be converted to ISO strings in this format:
+    2026-12-28T00:00:00-05:00
+"""
+
 import functools
 import logging
 import os
@@ -6,14 +12,13 @@ from datetime import datetime
 from typing import Any, ParamSpec, TypeVar
 
 import sentry_sdk
+from app.datasource import address
+from app.log_config import refresh_log_levels
 from requests.exceptions import RequestException
 from rest_framework.exceptions import APIException, NotAcceptable
 from rest_framework.request import Request as DrfRequest
 from rest_framework.response import Response
 from rest_framework.views import APIView
-
-from app.datasource import address
-from app.log_config import refresh_log_levels
 
 from . import graph as gr
 from . import station as stn
@@ -102,8 +107,9 @@ class CreateGraphView(APIView):
         data = object_body(request)
         logger.info("%s: %s", self.__class__.__name__, data)
         verify_version(data)
-        start_date = datetime.strptime(get_required(data, "start"), "%m/%d/%Y").date()  # noqa
-        end_date = datetime.strptime(get_required(data, "end"), "%m/%d/%Y").date()  # noqa
+        date_format = "%Y-%m-%d"
+        start_date = datetime.strptime(get_required(data, "start"), date_format).date()
+        end_date = datetime.strptime(get_required(data, "end"), date_format).date()
         hilo_mode = get_required(data, "hilo")
         station_id = get_required(data, "station_id")
         station = stn.get_station(station_id)
@@ -154,7 +160,7 @@ def log_user(uid: str | None) -> User | None:
         return user
     except Exception as exc:
         # Log but do not raise
-        logger.exception(str(exc))
+        logger.exception()
         sentry_sdk.capture_exception(exc)
         return None
 

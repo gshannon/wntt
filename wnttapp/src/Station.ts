@@ -2,6 +2,7 @@ import { defaultMinGraphDate, maxGraphDate, roundTo, toDate } from './utils'
 import { DefaultMapZoom } from './mapUtils'
 import { min, max } from 'date-fns'
 import type { LatLng, MapBounds } from './types'
+import { TZDate } from '@date-fns/tz'
 
 // Shape of a single station's config as delivered by the API's /stations/ endpoint.
 export interface StationJson {
@@ -165,7 +166,7 @@ export default class Station {
 
     // If the date is outside the min/max graph range for this station, return the closest limit.
     // Otherwise return the same date.
-    limitGraphDate = (date: Date) => {
+    limitGraphDate = (date: TZDate) => {
         const bounded_low = max([date, this.minGraphDate()])
         return min([bounded_low, maxGraphDate(this.timeZone)])
     }

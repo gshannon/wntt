@@ -5,7 +5,8 @@ import HousePic from './images/housepic2.png?inline'
 import Button from 'react-bootstrap/Button'
 import { Form, FormLabel, FormText } from 'react-bootstrap'
 import { DatePicker } from 'react-datepicker'
-import { addDays, differenceInDays } from 'date-fns'
+import { TZDate } from '@date-fns/tz'
+import { addDays, differenceInDays, isSameDay } from 'date-fns'
 import { isSmallScreen, getMaxNumDays, maxGraphDate } from './utils'
 import Overlay from './Overlay'
 import { AppContext } from './AppContext'
@@ -16,7 +17,7 @@ interface GetDatesProps {
     setStartCtl: Dispatch<SetStateAction<StartDateCtl>>
     endCtl: EndDateCtl
     setEndCtl: Dispatch<SetStateAction<EndDateCtl>>
-    setDateRange: (start: Date, end: Date, forceRefresh: boolean) => void
+    setDateRange: (start: TZDate, end: TZDate, forceRefresh: boolean) => void
     isHiloMode: boolean
     toggleHiloMode: () => void
     resetDateControls: () => void
@@ -62,9 +63,14 @@ export default function GetDates({
         // selected number of days shown, if possible.
         // Datepicker won't call this if date is invalid or outside min/max, but it calls it if
         // they empty it out or click Today when date is already today, so we will ignore those.
-        if (dt && dt !== startCtl.start) {
+        if (dt && !isSameDay(dt, startCtl.start)) {
             const daysShown = differenceInDays(endCtl.end, startCtl.start) + 1
-            const newStart = new Date(dt)
+            const newStart = new TZDate(
+                dt.getFullYear(),
+                dt.getMonth(),
+                dt.getDate(),
+                station.timeZone,
+            )
             const newEnd = station.limitGraphDate(addDays(newStart, daysShown - 1))
             setStartCtl({ ...startCtl, start: newStart })
             setEndCtl({
@@ -80,8 +86,13 @@ export default function GetDates({
         // When they change the end date, it has no effect on the start date. Since the date control
         // won't allow a date out of range, we can skip range checking here.
         // Note we must do nothing if the date did not change, as that would cause no re-rendering.
-        if (dt && dt !== endCtl.end) {
-            const newEnd = new Date(dt)
+        if (dt && !isSameDay(dt, endCtl.end)) {
+            const newEnd = new TZDate(
+                dt.getFullYear(),
+                dt.getMonth(),
+                dt.getDate(),
+                station.timeZone,
+            )
             setEndCtl({ ...endCtl, end: newEnd })
         }
     }

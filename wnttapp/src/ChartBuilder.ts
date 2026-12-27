@@ -1,7 +1,8 @@
 import { SyzygyConfig } from './Syzygy'
-import { differenceInMinutes } from 'date-fns'
+import { differenceInMinutes, parseISO } from 'date-fns'
 import type Station from './Station'
 import type { Blob, SyzygyEvent } from './types'
+import type { ParseISOOptions } from 'date-fns'
 
 // These constants drive optimal placement settings in the EChart.  Adjust as needed.
 const LegendWidthPix = 220 // width of our legend
@@ -59,28 +60,37 @@ export interface ResponsivePlacement {
 }
 
 // Build array of objects to match the length of the blob. Each object must contain the "value" array
-// expected by ECharts which will contain the timeline datetime string and a 1 meaning there is a syzygy
-// event here, or 0 for no event. If it's a 1, then the object will contain other properties used
+// expected by ECharts which will contain the timeline datetime string and either 1 meaning there is a
+// syzygy event here, or 0 for no event. If it's a 1, then the object will contain other properties used
 // by the app to handle the syzygy event.
-export const buildSyzygyData = (syzygyData: SyzygyEvent[], blob: Blob, gridWidth: number) => {
-    const events = [...syzygyData]
-    const startDate = new Date(blob[0][0] as string)
-    const endDate = new Date(blob[blob.length - 1][0] as string)
+export const buildSyzygyData = (
+    syzygyData: SyzygyEvent[],
+    blob: Blob,
+    gridWidth: number,
+    inTimeZone: ParseISOOptions,
+) => {
+    const events = [...syzygyData] // Make a copy we can alter
+    // timeline datetimes come over as ISO strings like this: 2027-01-07T00:00:00-05:00
+    // We'll use TZDates here so we get accurate DST handling
+    const startDate = parseISO(blob[0][0] as string, inTimeZone)
+    const endDate = parseISO(blob[blob.length - 1][0] as string, inTimeZone)
     const timelineMinutes = differenceInMinutes(endDate, startDate)
 
     // Calculate pixels to move symbol from its assigned time to its real location
     const getOffset = (timeline_dt: string, realDt: string) => {
         const actualOffet =
-            (Math.abs(differenceInMinutes(new Date(timeline_dt), startDate)) / timelineMinutes) *
+            (Math.abs(differenceInMinutes(parseISO(timeline_dt, inTimeZone), startDate)) /
+                timelineMinutes) *
             gridWidth
         const expectedOffset =
-            (Math.abs(differenceInMinutes(new Date(realDt), startDate)) / timelineMinutes) *
+            (Math.abs(differenceInMinutes(parseISO(realDt, inTimeZone), startDate)) /
+                timelineMinutes) *
             gridWidth
         return expectedOffset - actualOffet
     }
 
     // Each element in the blob array is a column of data, always starting with datetime.
-    // We'll assign the N syzygy events to the first N column[s] of data, and shift their positions
+    // We'll assign the N syzygy events to the first N column[s] of data, then shift their positions
     // with symbolOffset. This frees us from forcing the timelines to contain these event times, a
     // practice that causes problems with the connectNulls flags on series.
 

@@ -1,21 +1,24 @@
 import { useQuery } from '@tanstack/react-query'
 import axios from 'axios'
-import { buildCacheKey, stringify } from './utils'
+import { TZDate } from '@date-fns/tz'
+import { format } from 'date-fns'
+import { buildCacheKey } from './utils'
 import * as storage from './storage'
 import { handleQueryError } from './queryError'
 import type Station from './Station'
 
 export default function useGraphData(
     station: Station,
-    startDate: Date,
-    endDate: Date,
+    startDate: TZDate,
+    endDate: TZDate,
     hiloMode: boolean,
     special: boolean,
 ) {
     const mainStore = storage.getMainStorage()
     const permStore = storage.getPermanentStorage(station.id)
-    const startDateStr = stringify(startDate)
-    const endDateStr = stringify(endDate)
+    // The back end expects dates in this format
+    const startDateStr = format(startDate, 'yyyy-MM-dd')
+    const endDateStr = format(endDate, 'yyyy-MM-dd')
     // The main graph data api call.
     return useQuery({
         retry: false,

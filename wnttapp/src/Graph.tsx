@@ -6,12 +6,12 @@ import GetDates from './GetDates'
 import Chart from './EChart'
 import Overlay from './Overlay'
 import useGraphData from './useGraphData'
-import { addDays, differenceInDays } from 'date-fns'
+import { addDays, differenceInDays, startOfDay } from 'date-fns'
+import { TZDate } from '@date-fns/tz'
 import {
     buildCacheKey,
     MediumBase,
     getScreenBase,
-    stringify,
     isSmallScreen,
     getMaxNumDays,
     maxGraphDate,
@@ -30,15 +30,23 @@ export default function Graph() {
 
     // TODO: Not handling race condition where ctx has no station.  Cannot put
     // a short circuit here because of React errors.
-    const [defaultStartDate, defaultEndDate] = getDefaultRange()
+    const [defaultStartDate, defaultEndDate] = getDefaultRange(station.timeZone)
 
     /////////////////
     // start date, end date, hilo mode, screen size
-    const stationDaily = storage.getDailyStorage(station?.id || null)
+    const stationDaily = storage.getDailyStorage(station?.id || null, station?.timeZone ?? '')
 
     // these strings drive what's in the screen start/end date text box controls.
-    const [startDate, setStartDate] = useState(new Date(stationDaily.start ?? defaultStartDate))
-    const [endDate, setEndDate] = useState(new Date(stationDaily.end ?? defaultEndDate))
+    const [startDate, setStartDate] = useState(
+        stationDaily.start ?
+            storage.dateFromStorage(stationDaily.start, station.timeZone)
+        :   defaultStartDate,
+    )
+    const [endDate, setEndDate] = useState(
+        stationDaily.end ?
+            storage.dateFromStorage(stationDaily.end, station.timeZone)
+        :   defaultEndDate,
+    )
     // Force hilomode for smaller screens to avoid graph clutter.
     const [isHiloMode, setIsHiloMode] = useState(
         isSmallScreen() ? true : (stationDaily.hiloMode ?? false),
@@ -60,14 +68,18 @@ export default function Graph() {
         max: addDays(startDate, getMaxNumDays() - 1),
     })
 
-    const onDateChange = useEffectEvent((start: Date, end: Date, hiloMode: boolean) => {
-        storage.setDailyStorage(station.id, {
-            ...stationDaily,
-            start: stringify(start),
-            end: stringify(end),
-            hiloMode: hiloMode,
-            screenBase: getScreenBase(),
-        })
+    const onDateChange = useEffectEvent((start: TZDate, end: TZDate, hiloMode: boolean) => {
+        storage.setDailyStorage(
+            station.id,
+            {
+                ...stationDaily,
+                start: storage.dateToStorage(start),
+                end: storage.dateToStorage(end),
+                hiloMode: hiloMode,
+                screenBase: getScreenBase(),
+            },
+            station.timeZone,
+        )
     })
 
     useEffect(() => {
@@ -77,7 +89,7 @@ export default function Graph() {
     const queryClient = useQueryClient()
     const daysShown = differenceInDays(endDate, startDate) + 1
 
-    const setDateRange = (newStartDate: Date, newEndDate: Date, forceRefresh: boolean) => {
+    const setDateRange = (newStartDate: TZDate, newEndDate: TZDate, forceRefresh: boolean) => {
         setStartDate(newStartDate)
 
         setEndDate(newEndDate)
@@ -85,8 +97,8 @@ export default function Graph() {
         if (forceRefresh) {
             const key = buildCacheKey(
                 station.id,
-                stringify(newStartDate),
-                stringify(newEndDate),
+                storage.dateToStorage(newStartDate),
+                storage.dateToStorage(newEndDate),
                 isHiloMode,
             )
             queryClient.removeQueries({ queryKey: key, exact: true })
@@ -124,7 +136,7 @@ export default function Graph() {
 
     // Reset the date controls to use the default range, as if entering app for the first time with no storage values.
     const resetDateControls = () => {
-        const [defaultStartDate, defaultEndDate] = getDefaultRange()
+        const [defaultStartDate, defaultEndDate] = getDefaultRange(station.timeZone)
         setStartCtl({
             min: station.minGraphDate(),
             start: defaultStartDate,
@@ -137,9 +149,9 @@ export default function Graph() {
         })
         setDateRange(defaultStartDate, defaultEndDate, false)
         // Also reset the plot visibility states. Remove the legendOnly object, force a re-init.
-        const daily = storage.getDailyStorage(station.id)
+        const daily = storage.getDailyStorage(station.id, station.timeZone)
         delete daily.legendOnly
-        storage.setDailyStorage(station.id, daily)
+        storage.setDailyStorage(station.id, daily, station.timeZone)
     }
 
     const handlePreviousClick = (e: MouseEvent) => {
@@ -256,8 +268,8 @@ const JumpDates = (props: JumpDatesProps) => {
     )
 }
 
-const getDefaultRange = () => {
-    const today = new Date()
+const getDefaultRange = (tzone: string) => {
+    const today = startOfDay(TZDate.tz(tzone))
     const defaultDays = window.innerWidth >= MediumBase ? 4 : 1
     return [today, addDays(today, defaultDays - 1)]
 }

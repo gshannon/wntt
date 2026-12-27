@@ -2,40 +2,41 @@ import { describe, it, expect } from 'vitest'
 import {
     defaultMinGraphDate,
     maxGraphDate,
-    stringify,
     roundTo,
     degreesToDir,
     toEchartDegrees,
     calcWindspeedTickInterval,
     buildCacheKey,
 } from '../utils'
+import { startOfDay } from 'date-fns'
+import { TZDate } from '@date-fns/tz'
 
 describe('utils', () => {
     describe('defaultMinGraphDate', () => {
         it('should return Jan 1 two years before the current year', () => {
-            const result = defaultMinGraphDate('America/New_York')
-            expect(result.getFullYear()).toEqual(new Date().getFullYear() - 2)
-            expect(result.getMonth()).toEqual(0) // 0-based
-            expect(result.getDate()).toEqual(1)
+            // One instant: Jan 1 2027 05:30 UTC. It's 00:30 Jan 1 in New York but still
+            // 23:30 Dec 31 in Chicago. The station's zone decides the year, regardless of
+            // the system zone.
+            const instant = new Date('2027-01-01T05:30:00Z')
+
+            const nyResult = defaultMinGraphDate('America/New_York', instant)
+            expect(nyResult.toISOString()).toEqual('2025-01-01T00:00:00.000-05:00')
+            expect(nyResult.getFullYear()).toEqual(2025) // 2027 - 2 = 2025
+
+            const chiResult = defaultMinGraphDate('America/Chicago', instant)
+            expect(chiResult.toISOString()).toEqual('2024-01-01T00:00:00.000-06:00')
+            expect(chiResult.getFullYear()).toEqual(2024) // 2026 - 2 = 2024
         })
     })
 
     describe('maxGraphDate', () => {
         it('should return Dec 31 two years after the current year', () => {
-            const result = maxGraphDate('America/New_York')
-            expect(result.getFullYear()).toEqual(new Date().getFullYear() + 2)
+            const zone = 'America/New_York'
+            const result = maxGraphDate(zone)
+            const today = startOfDay(TZDate.tz(zone))
+            expect(result.getFullYear()).toEqual(today.getFullYear() + 2)
             expect(result.getMonth()).toEqual(11) // 0-based
             expect(result.getDate()).toEqual(31)
-        })
-    })
-
-    describe('stringify', () => {
-        it('should stringify a date the same regardless of format', () => {
-            const expected = '03/09/2051'
-            expect(stringify(new Date(expected))).toBe(expected)
-            expect(stringify(new Date('3/9/2051'))).toBe(expected)
-            expect(stringify(new Date('3-9-2051'))).toBe(expected)
-            expect(stringify(new Date('03-09-2051'))).toBe(expected)
         })
     })
 
